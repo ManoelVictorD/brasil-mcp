@@ -146,6 +146,18 @@ Mais detalhes em [`SECURITY.md`](SECURITY.md) e [`docs/THREAT-MODEL.md`](docs/TH
 
 Ver [`docs/architecture.md`](docs/architecture.md) (método em 4 passos + roadmap) e [`docs/THREAT-MODEL.md`](docs/THREAT-MODEL.md).
 
+## Próximos passos / Roadmap
+
+Expansões v2 (fora da v1, deliberado; sem promessa de prazo):
+
+- **Autenticação no transporte HTTP** (ex.: bearer token por variável de ambiente) para expor o servidor com segurança fora da máquina local.
+- **Novas tools** (mesmo padrão: uma tool = uma fonte pública, só leitura): `consulta_feriado` por data, `consulta_bancos` (código/ISPB), `consulta_fipe` (tabela de veículos), `consulta_ddd` (municípios por DDD).
+- **Rate limit por cliente** no HTTP (hoje só há o rate limit interno — cache + retry único).
+- **Health detalhado** em `/health` (latência das 3 APIs públicas).
+- **Publicação no npm** (`brasil-mcp`) para instalação por `npx` sem clonar o repositório.
+
+Detalhes em [`docs/architecture.md`](docs/architecture.md).
+
 ## Licença
 
 MIT — ver [`LICENSE`](LICENSE).
