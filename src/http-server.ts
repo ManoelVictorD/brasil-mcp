@@ -4,7 +4,6 @@ import { createMcpHandler } from "@modelcontextprotocol/server";
 import {
   toNodeHandler,
   type NodeIncomingMessageLike,
-  type NodeServerResponseLike,
 } from "@modelcontextprotocol/node";
 import { createServer } from "./server.js";
 import { SERVER_NAME, VERSION } from "./version.js";
@@ -36,10 +35,7 @@ const server = createHttpServer((req, res) => {
   if (url.pathname === "/mcp") {
     // `node:http` tipa `method` como `string | undefined`; o adaptador
     // do SDK exige `string` — o método sempre existe numa request real.
-    void nodeHandler(
-      req as NodeIncomingMessageLike,
-      res as NodeServerResponseLike,
-    );
+    void nodeHandler(req as NodeIncomingMessageLike, res);
     return;
   }
   if (url.pathname === "/health" && req.method === "GET") {
