@@ -1,0 +1,54 @@
+{
+  "author": "Manoel Victor Duarte <victorduarterabelo@gmail.com>",
+  "bin": {
+    "brasil-mcp": "./dist/stdio.js",
+    "brasil-mcp-http": "./dist/http-server.js"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/node": "2.1.2",
+    "@modelcontextprotocol/server": "2.4.0",
+    "zod": "4.2.0"
+  },
+  "description": "Servidor MCP com dados públicos brasileiros — CEP, CNPJ, feriados e câmbio (BCB). Local, gratuito e aberto.",
+  "devDependencies": {
+    "@modelcontextprotocol/client": "2.4.0",
+    "@types/node": "24.3.0",
+    "eslint": "9.34.0",
+    "typescript": "5.9.2",
+    "typescript-eslint": "8.42.0",
+    "vitest": "3.2.4"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "brasil",
+    "cep",
+    "cnpj",
+    "feriados",
+    "cambio",
+    "ptax",
+    "bcb",
+    "viacep",
+    "brasilapi"
+  ],
+  "license": "MIT",
+  "name": "brasil-mcp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/ManoelVictorD/brasil-mcp.git"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "lint": "eslint src",
+    "start": "node dist/stdio.js",
+    "start:http": "node dist/http-server.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "type": "module",
+  "version": "1.0.0"
+}

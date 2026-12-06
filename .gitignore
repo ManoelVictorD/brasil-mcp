@@ -1,0 +1,28 @@
+# .gitignore — brasil-mcp
+
+# Dependências
+node_modules/
+
+# Build
+dist/
+
+# Testes / cobertura
+coverage/
+.nyc_output/
+
+# Ambiente (não há segredo no projeto, mas o .env nunca é commitado por regra)
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# SO / editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/mcp.json
+*.swp

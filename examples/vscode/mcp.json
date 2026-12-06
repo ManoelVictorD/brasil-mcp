@@ -1,0 +1,10 @@
+{
+    "servers": {
+        "brasil-mcp": {
+            "args": [
+                "/caminho/para/brasil-mcp/dist/stdio.js"
+            ],
+            "command": "node"
+        }
+    }
+}
