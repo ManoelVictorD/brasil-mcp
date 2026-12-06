@@ -6,6 +6,10 @@ name: Dependency Review
 # lockfile depois do merge — barrando o problema ANTES de entrar no main.
 # Só roda em pull_request por desenho da action (não há o que revisar
 # sem um diff de dependências).
+#
+# Actions fixadas por SHA (não por tag móvel): uma tag pode ser
+# reescrita; o SHA não. O Dependabot (github-actions) propõe a
+# atualização quando sai versão nova.
 on: [pull_request]
 
 permissions:
@@ -17,9 +21,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Revisar dependências do PR
-        uses: actions/dependency-review-action@v4
+        uses: actions/dependency-review-action@2031cfc080254a8a887f58cffee85186f0e49e48 # v4.9.0
         with:
           fail-on-severity: high

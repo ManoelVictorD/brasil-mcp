@@ -30,9 +30,32 @@ Curto, porque o projeto é pequeno — mas o ativo aqui é sério: **a confianç
 
 ## OSSF Scorecard
 
-- Primeira execução (workflow `Scorecard`, sob demanda em 2026-12-06): _a preencher com o resultado após a execução — ver o run no GitHub Actions_.
-- O Scorecard é somente leitura (medição, não portão): um score baixo numa
-  checagem vira item de melhoria registrado aqui, não falha de CI.
+- Primeira execução (workflow `Scorecard`, sob demanda em 2026-12-06,
+  commit `7538180`, scorecard v5.1.1): **score agregado 6,3/10**.
+  - 10/10: Dangerous-Workflow, Binary-Artifacts,
+    Dependency-Update-Tool (Dependabot), Security-Policy, SAST (CodeQL),
+    Vulnerabilities (0 abertas), License (MIT).
+  - 8/10: Token-Permissions (top-level `security-events: write` no
+    codeql.yml/scorecard.yml — corrigido depois: writes no nível do job).
+  - 3/10: Contributors (1 organização); 1/10: Pinned-Dependencies
+    (actions por tag, não por SHA — corrigido depois nos 3 workflows
+    novos; o `ci.yml` pré-existente segue por tag e o Dependabot o
+    mantém atualizado).
+  - 0/10: Code-Review (nenhum PR — pushes diretos no main),
+    Maintained (repo criado há < 90 dias), Fuzzing (sem fuzzing),
+    CII-Best-Practices (sem badge).
+  - -1 (não pontuado): CI-Tests (sem PR), Packaging (sem publicação
+    de pacote), Signed-Releases (sem releases), Branch-Protection
+    (erro interno do Scorecard na 1ª execução — a proteção ainda não
+    existia quando ele rodou; re-execução após ativar a proteção deve
+    pontuar).
+- A 1ª execução FALHOU no passo de publicação (`publish_results`):
+  o webapp do OSSF rejeita (400) quando há write no topo do workflow.
+  Corrigido em 2026-12-06: topo `read-all` + writes no nível do job
+  (ver `scorecard.yml`); re-execução sob demanda após o fix para
+  confirmar a publicação e o novo score.
+- O Scorecard é somente leitura (medição, não portão): um score baixo
+  numa checagem vira item de melhoria registrado aqui, não falha de CI.
 
 ## O que este projeto NÃO protege (fora de escopo, declarado)
 
@@ -42,4 +65,4 @@ Curto, porque o projeto é pequeno — mas o ativo aqui é sério: **a confianç
 
 ## Controles resumidos
 
-Somente leitura · sem segredo · sem persistência · validação Zod de entrada e saída (+ revalidação no handler) · timeout 5 s + 1 retry · teto de 1 MB na resposta · cache 5 min com teto de 1000 entradas · rate limit 120/min por tool + 600/min por IP no HTTP · saída sanitizada · HTTP local por padrão com security headers, sem CORS e Origin restrita · log sem argumentos · Gitleaks + Dependabot + npm audit + Trivy + Semgrep + CodeQL estendido + Dependency Review + Scorecard no CI · branch protection no main.
+Somente leitura · sem segredo · sem persistência · validação Zod de entrada e saída (+ revalidação no handler) · timeout 5 s + 1 retry · teto de 1 MB na resposta · cache 5 min com teto de 1000 entradas · rate limit 120/min por tool + 600/min por IP no HTTP · saída sanitizada · HTTP local por padrão com security headers, sem CORS e Origin restrita · log sem argumentos · Gitleaks + Dependabot + npm audit + Trivy + Semgrep + CodeQL estendido + Dependency Review + Scorecard no CI · actions dos workflows novos fixadas por SHA · branch protection no main.
