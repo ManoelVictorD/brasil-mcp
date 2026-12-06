@@ -45,4 +45,18 @@ describe("cache (TTL 5 min, em memória)", () => {
     cache.clear();
     expect(cache.get("k")).toBeUndefined();
   });
+
+  it("teto de 1000 entradas: a mais antiga sai quando enche", async () => {
+    const { MAX_CACHE_ENTRIES } = await import("../cache.js");
+    for (let i = 0; i < MAX_CACHE_ENTRIES; i++) {
+      cache.set(`k${String(i)}`, `v${String(i)}`);
+    }
+    expect(cache.get("k0")).toBe("v0");
+    cache.set("k-nova", "v-nova");
+    expect(cache.get("k0")).toBeUndefined();
+    expect(cache.get("k-nova")).toBe("v-nova");
+    expect(cache.get(`k${String(MAX_CACHE_ENTRIES - 1)}`)).toBe(
+      `v${String(MAX_CACHE_ENTRIES - 1)}`,
+    );
+  });
 });

@@ -105,4 +105,30 @@ describe("cambio_bcb", () => {
       data: "2026-12-04",
     });
   });
+
+  it("schema rejeita data com formato válido mas impossível (2026-13-99)", () => {
+    expect(
+      cambioInputSchema.safeParse({ moeda: "USD", data: "2026-13-99" })
+        .success,
+    ).toBe(false);
+    expect(
+      cambioInputSchema.safeParse({ moeda: "USD", data: "2026-02-30" })
+        .success,
+    ).toBe(false);
+    expect(
+      cambioInputSchema.safeParse({ moeda: "USD", data: "2026-12-04" })
+        .success,
+    ).toBe(true);
+  });
+
+  it("handler revalida a entrada e não toca na rede quando inválida", async () => {
+    const result = await cambioBcbHandler({
+      moeda: "USD",
+      data: "2026-13-99",
+    });
+    expect(result.isError).toBe(true);
+    expect(resultJson(result).erro).toBe("entrada_invalida");
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
 });

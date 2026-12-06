@@ -3,6 +3,7 @@ import type { CallToolResult } from "@modelcontextprotocol/server";
 import { cache } from "../cache.js";
 import { fetchJson, UpstreamError } from "../fetchJson.js";
 import { logTool } from "../log.js";
+import { rateLimitExceeded } from "../rateLimit.js";
 import { errorResult, okResult } from "../results.js";
 
 /**
@@ -17,8 +18,10 @@ import { errorResult, okResult } from "../results.js";
 
 export const cnpjInputSchema = z.object({
   // z.coerce: ver o comentário em cep.ts — alguns clientes enviam número.
+  // `.max(14)`: entrada gigante é rejeitada antes do regex (falha rápida).
   cnpj: z
     .coerce.string()
+    .max(14, "CNPJ deve ter exatamente 14 dígitos, sem pontuação.")
     .regex(/^\d{14}$/, "CNPJ deve ter exatamente 14 dígitos, sem pontuação."),
 });
 
@@ -74,8 +77,22 @@ export async function consultaCnpj(cnpj: string): Promise<CnpjResult> {
 export async function consultaCnpjHandler(args: {
   cnpj: string;
 }): Promise<CallToolResult> {
+  // Defesa em profundidade: revalida no handler (ver cep.ts).
+  const parsed = cnpjInputSchema.safeParse(args);
+  if (!parsed.success) {
+    logTool("consulta_cnpj", "erro");
+    return errorResult(
+      "entrada_invalida",
+      "CNPJ deve ter exatamente 14 dígitos, sem pontuação.",
+    );
+  }
+  const limited = rateLimitExceeded("consulta_cnpj");
+  if (limited !== null) {
+    logTool("consulta_cnpj", "erro");
+    return limited;
+  }
   try {
-    const result = await consultaCnpj(args.cnpj);
+    const result = await consultaCnpj(parsed.data.cnpj);
     logTool("consulta_cnpj", "ok");
     return okResult(result);
   } catch (error) {

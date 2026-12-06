@@ -87,4 +87,29 @@ describe("fetchJson", () => {
     // Timeout também retenta 1x (o segundo também estoura).
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
+
+  it("rejeita resposta acima de 1 MB sem acumular o corpo", async () => {
+    const big = new Response("x".repeat(1_000_001), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+    fetchMock.mockResolvedValue(big);
+    await expect(
+      fetchJson("https://exemplo.test/x", schema, "Teste"),
+    ).rejects.toThrow(/grande demais/);
+    // Resposta gigante é erro determinístico: não retenta.
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("rejeita corpo que não é JSON", async () => {
+    fetchMock.mockResolvedValue(
+      new Response("não-json", {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+    await expect(
+      fetchJson("https://exemplo.test/x", schema, "Teste"),
+    ).rejects.toThrow(/JSON inválido/);
+  });
 });

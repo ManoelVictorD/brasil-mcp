@@ -9,6 +9,15 @@
  */
 export const CACHE_TTL_MS = 5 * 60 * 1000;
 
+/**
+ * Teto de entradas: sem ele, chaves distintas (CEP/CNPJ/ano) crescem
+ * o Map sem fim — um cliente em loop com entradas sempre novas vira
+ * negação de serviço por memória. 1000 entradas cabem folgadas no uso
+ * legítimo (o TTL de 5 min já expira as antigas) e, ao encher, a
+ * entrada mais antiga sai (FIFO, ordem de inserção do Map).
+ */
+export const MAX_CACHE_ENTRIES = 1000;
+
 interface Entry {
   expiresAt: number;
   value: unknown;
@@ -28,6 +37,10 @@ class MemoryCache {
   }
 
   set(key: string, value: unknown, ttlMs: number = CACHE_TTL_MS): void {
+    if (!this.store.has(key) && this.store.size >= MAX_CACHE_ENTRIES) {
+      const oldest = this.store.keys().next().value;
+      if (oldest !== undefined) this.store.delete(oldest);
+    }
     this.store.set(key, { expiresAt: Date.now() + ttlMs, value });
   }
 

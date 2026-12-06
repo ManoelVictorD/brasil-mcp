@@ -2,7 +2,8 @@ import { z } from "zod";
 
 /**
  * Cliente HTTP das tools: `fetch` nativo (Node 20+) com timeout de
- * 5 segundos, 1 retry com backoff e validação Zod da resposta.
+ * 5 segundos, 1 retry com backoff, teto de 1 MB na resposta e
+ * validação Zod da resposta.
  *
  * A saída de uma API pública é dado não confiável: se o formato mudar,
  * a resposta é rejeitada aqui — a tool nunca devolve dado fora do
@@ -12,6 +13,50 @@ import { z } from "zod";
 export const FETCH_TIMEOUT_MS = 5_000;
 const MAX_ATTEMPTS = 2; // 1 tentativa + 1 retry
 const RETRY_DELAY_MS = 500;
+
+/**
+ * Teto da resposta de uma API pública: 1 MB. Sem teto, uma API
+ * comprometida (ou um bug que devolva um dump gigante) pode estourar
+ * a memória do processo — e o JSON iria inteiro para o contexto do
+ * agente. Respostas legítimas aqui têm poucos KB (CEP, CNPJ, feriados
+ * e PTAX). A leitura é por streaming: o corpo é descartado assim que
+ * passa do teto, sem acumular tudo em memória primeiro.
+ */
+export const MAX_RESPONSE_BYTES = 1_000_000;
+
+/** Lê o corpo da resposta como texto, abortando acima do teto. */
+async function readBodyWithLimit(
+  response: Response,
+  label: string,
+): Promise<string> {
+  const body = response.body;
+  if (body === null) return "";
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let text = "";
+  let bytes = 0;
+  for (;;) {
+    // O `getReader()` do undici não traz o tipo `ReadableStreamReadResult`
+    // no `lib` deste projeto — a asserção explícita restaura o tipo.
+    const chunk = (await reader.read()) as {
+      done: boolean;
+      value: Uint8Array | undefined;
+    };
+    if (chunk.done) break;
+    const value = chunk.value;
+    if (value === undefined) break; // done=false sempre traz value.
+    bytes += value.byteLength;
+    if (bytes > MAX_RESPONSE_BYTES) {
+      await reader.cancel();
+      throw new UpstreamError(
+        `${label} devolveu uma resposta grande demais`,
+      );
+    }
+    text += decoder.decode(chunk.value, { stream: true });
+  }
+  text += decoder.decode();
+  return text;
+}
 
 /** Falha ao falar com a API pública (rede, timeout, HTTP ou formato). */
 export class UpstreamError extends Error {
@@ -60,7 +105,13 @@ export async function fetchJson<T>(
           response.status,
         );
       }
-      const data: unknown = await response.json();
+      const text = await readBodyWithLimit(response, label);
+      let data: unknown;
+      try {
+        data = JSON.parse(text) as unknown;
+      } catch {
+        throw new UpstreamError(`${label} devolveu um JSON inválido`);
+      }
       const parsed = schema.safeParse(data);
       if (!parsed.success) {
         throw new UpstreamError(

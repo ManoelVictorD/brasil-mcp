@@ -1,0 +1,35 @@
+name: Scorecard
+
+# OSSF Scorecard (somente leitura): avalia a postura de segurança da
+# cadeia de suprimentos do repositório (branch protection, dependências
+# fixadas, code review, SAST, etc.) e publica o resultado no code
+# scanning. Não bloqueia nada — é medição, não portão. Roda toda
+# segunda-feira e sob demanda (workflow_dispatch); o resultado alimenta
+# o THREAT-MODEL.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  security-events: write
+  contents: read
+  id-token: write
+  actions: read
+
+jobs:
+  analysis:
+    name: Scorecard analysis
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Rodar Scorecard
+        uses: ossf/scorecard-action@v2.4.1
+        with:
+          results_file: results.sarif
+          results_format: sarif
+          publish_results: true

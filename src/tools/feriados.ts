@@ -3,6 +3,7 @@ import type { CallToolResult } from "@modelcontextprotocol/server";
 import { cache } from "../cache.js";
 import { fetchJson, UpstreamError } from "../fetchJson.js";
 import { logTool } from "../log.js";
+import { rateLimitExceeded } from "../rateLimit.js";
 import { errorResult, okResult } from "../results.js";
 
 /**
@@ -70,8 +71,22 @@ export async function feriadosNacionais(ano: number): Promise<FeriadosResult> {
 export async function feriadosNacionaisHandler(args: {
   ano: number;
 }): Promise<CallToolResult> {
+  // Defesa em profundidade: revalida no handler (ver cep.ts).
+  const parsed = feriadosInputSchema.safeParse(args);
+  if (!parsed.success) {
+    logTool("feriados_nacionais", "erro");
+    return errorResult(
+      "entrada_invalida",
+      "O ano deve ser um número inteiro entre 1900 e 2100.",
+    );
+  }
+  const limited = rateLimitExceeded("feriados_nacionais");
+  if (limited !== null) {
+    logTool("feriados_nacionais", "erro");
+    return limited;
+  }
   try {
-    const result = await feriadosNacionais(args.ano);
+    const result = await feriadosNacionais(parsed.data.ano);
     logTool("feriados_nacionais", "ok");
     return okResult(result);
   } catch (error) {

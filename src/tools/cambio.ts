@@ -3,6 +3,7 @@ import type { CallToolResult } from "@modelcontextprotocol/server";
 import { cache } from "../cache.js";
 import { fetchJson, UpstreamError } from "../fetchJson.js";
 import { logTool } from "../log.js";
+import { rateLimitExceeded } from "../rateLimit.js";
 import { errorResult, okResult } from "../results.js";
 
 /**
@@ -17,6 +18,24 @@ import { errorResult, okResult } from "../results.js";
  * diferir), em vez de devolver erro por um domingo.
  */
 
+/**
+ * "AAAA-MM-DD" é uma data de calendário real entre 1900 e 2100?
+ * O regex do schema só garante o formato — sem isto, "2026-13-99"
+ * passava e estourava `RangeError` lá dentro em `daysBefore`.
+ */
+function isRealDate(value: string): boolean {
+  const year = Number(value.slice(0, 4));
+  const month = Number(value.slice(5, 7));
+  const day = Number(value.slice(8, 10));
+  if (year < 1900 || year > 2100 || month < 1 || month > 12) return false;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
 export const cambioInputSchema = z.object({
   moeda: z.enum(["USD", "EUR", "GBP"]),
   data: z
@@ -24,6 +43,10 @@ export const cambioInputSchema = z.object({
     .regex(
       /^\d{4}-\d{2}-\d{2}$/,
       "A data deve estar no formato AAAA-MM-DD (ex.: 2026-12-04).",
+    )
+    .refine(
+      isRealDate,
+      "A data deve ser uma data real entre 1900 e 2100 (AAAA-MM-DD).",
     )
     .optional()
     .describe("Data da cotação (AAAA-MM-DD). Sem ela, usa o dia de hoje (Brasília)."),
@@ -111,8 +134,22 @@ export async function cambioBcbHandler(args: {
   moeda: "USD" | "EUR" | "GBP";
   data?: string | undefined;
 }): Promise<CallToolResult> {
+  // Defesa em profundidade: revalida no handler (ver cep.ts).
+  const parsed = cambioInputSchema.safeParse(args);
+  if (!parsed.success) {
+    logTool("cambio_bcb", "erro");
+    return errorResult(
+      "entrada_invalida",
+      "Informe uma moeda (USD, EUR ou GBP) e, se houver data, uma data real no formato AAAA-MM-DD entre 1900 e 2100.",
+    );
+  }
+  const limited = rateLimitExceeded("cambio_bcb");
+  if (limited !== null) {
+    logTool("cambio_bcb", "erro");
+    return limited;
+  }
   try {
-    const result = await cambioBcb(args);
+    const result = await cambioBcb(parsed.data);
     logTool("cambio_bcb", "ok");
     return okResult(result);
   } catch (error) {

@@ -3,6 +3,7 @@ import type { CallToolResult } from "@modelcontextprotocol/server";
 import { cache } from "../cache.js";
 import { fetchJson, UpstreamError } from "../fetchJson.js";
 import { logTool } from "../log.js";
+import { rateLimitExceeded } from "../rateLimit.js";
 import { errorResult, okResult } from "../results.js";
 
 /**
@@ -16,8 +17,10 @@ import { errorResult, okResult } from "../results.js";
 export const cepInputSchema = z.object({
   // z.coerce: alguns clientes MCP enviam o CEP como número (JSON sem aspas);
   // a coerção normaliza para string e o regex valida os 8 dígitos.
+  // `.max(8)`: entrada gigante é rejeitada antes do regex (falha rápida).
   cep: z
     .coerce.string()
+    .max(8, "CEP deve ter exatamente 8 dígitos, sem traço ou espaço.")
     .regex(/^\d{8}$/, "CEP deve ter exatamente 8 dígitos, sem traço ou espaço."),
 });
 
@@ -85,8 +88,25 @@ export async function consultaCep(cep: string): Promise<CepResult> {
 export async function consultaCepHandler(args: {
   cep: string;
 }): Promise<CallToolResult> {
+  // Defesa em profundidade: o SDK já valida o inputSchema antes de
+  // chamar o handler, mas o handler revalida — se um transporte
+  // futuro (ou um chamador direto) pular a validação do SDK, a entrada
+  // inválida ainda é barrada aqui, sem tocar na rede.
+  const parsed = cepInputSchema.safeParse(args);
+  if (!parsed.success) {
+    logTool("consulta_cep", "erro");
+    return errorResult(
+      "entrada_invalida",
+      "CEP deve ter exatamente 8 dígitos, sem traço ou espaço.",
+    );
+  }
+  const limited = rateLimitExceeded("consulta_cep");
+  if (limited !== null) {
+    logTool("consulta_cep", "erro");
+    return limited;
+  }
   try {
-    const result = await consultaCep(args.cep);
+    const result = await consultaCep(parsed.data.cep);
     logTool("consulta_cep", "ok");
     return okResult(result);
   } catch (error) {

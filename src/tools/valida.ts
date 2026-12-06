@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { CallToolResult } from "@modelcontextprotocol/server";
 import { logTool } from "../log.js";
+import { rateLimitExceeded } from "../rateLimit.js";
 import { errorResult, okResult } from "../results.js";
 
 /**
@@ -82,7 +83,21 @@ export function validateDocument(
 export function validaCpfCnpjHandler(args: {
   documento: string;
 }): CallToolResult {
-  const result = validateDocument(args.documento);
+  // Defesa em profundidade: revalida no handler (ver cep.ts).
+  const parsed = validaInputSchema.safeParse(args);
+  if (!parsed.success) {
+    logTool("valida_cpf_cnpj", "erro");
+    return errorResult(
+      "entrada_invalida",
+      "Informe um CPF com 11 dígitos ou um CNPJ com 14 dígitos.",
+    );
+  }
+  const limited = rateLimitExceeded("valida_cpf_cnpj");
+  if (limited !== null) {
+    logTool("valida_cpf_cnpj", "erro");
+    return limited;
+  }
+  const result = validateDocument(parsed.data.documento);
   logTool("valida_cpf_cnpj", "ok");
   if (!result.valido && result.tipo === null) {
     return errorResult(

@@ -1,0 +1,25 @@
+name: Dependency Review
+
+# Revisão de dependências em PRs: bloqueia o merge quando um PR
+# introduz uma dependência com vulnerabilidade HIGH/CRITICAL conhecida
+# (ou licença negada). Complementa o `npm audit` do CI — que só vê o
+# lockfile depois do merge — barrando o problema ANTES de entrar no main.
+# Só roda em pull_request por desenho da action (não há o que revisar
+# sem um diff de dependências).
+on: [pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-review:
+    name: Dependency Review
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Revisar dependências do PR
+        uses: actions/dependency-review-action@v4
+        with:
+          fail-on-severity: high

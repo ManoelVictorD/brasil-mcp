@@ -1,0 +1,43 @@
+name: CodeQL (estendido)
+
+# SAST complementar ao Semgrep (que já é bloqueante no CI): CodeQL com
+# o conjunto de queries `security-extended` — cobre mais fontes de
+# taint (ex.: fluxo de dado externo até uso inseguro) do que o conjunto
+# padrão. Roda em push/PR no main e toda segunda-feira. Os achados vão
+# para o code scanning do GitHub; o job falha se houver alerta de
+# severidade error. Se um achado for falso positivo, ele é registrado
+# no THREAT-MODEL (não silenciado no workflow).
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1"
+
+permissions:
+  contents: read
+  security-events: write
+  actions: read
+
+jobs:
+  analyze:
+    name: Analyze (javascript-typescript)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Inicializar CodeQL (security-extended)
+        uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@v3
+
+      - name: Analisar
+        uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:javascript-typescript"
