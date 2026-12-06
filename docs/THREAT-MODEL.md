@@ -39,8 +39,8 @@ Curto, porque o projeto é pequeno — mas o ativo aqui é sério: **a confianç
     codeql.yml/scorecard.yml — corrigido depois: writes no nível do job).
   - 3/10: Contributors (1 organização); 1/10: Pinned-Dependencies
     (actions por tag, não por SHA — corrigido depois nos 3 workflows
-    novos; o `ci.yml` pré-existente segue por tag e o Dependabot o
-    mantém atualizado).
+    novos; o `ci.yml` pré-existente seguia por tag até o pente fino de
+    2026-12-06, que fixou TODAS as actions por SHA — ver abaixo).
   - 0/10: Code-Review (nenhum PR — pushes diretos no main),
     Maintained (repo criado há < 90 dias), Fuzzing (sem fuzzing),
     CII-Best-Practices (sem badge).
@@ -58,7 +58,9 @@ Curto, porque o projeto é pequeno — mas o ativo aqui é sério: **a confianç
   commit `9ec1478`): **sucesso, score agregado 6,7/10** (era 6,3).
   Token-Permissions subiu de 8 para 10 (writes no nível do job) e
   Pinned-Dependencies de 1 para 4 (actions dos workflows novos fixadas
-  por SHA; o `ci.yml` pré-existente segue por tag). Branch-Protection
+  por SHA; o `ci.yml` pré-existente seguia por tag — corrigido no pente
+  fino de 2026-12-06; re-execução do Scorecard após o fix deve elevar
+  o item). Branch-Protection
   segue -1 por erro interno do Scorecard ("Resource not accessible by
   integration" — o token da action não lê a configuração de proteção;
   limitação do Scorecard, não do repo: a proteção está ativa e foi
@@ -74,4 +76,33 @@ Curto, porque o projeto é pequeno — mas o ativo aqui é sério: **a confianç
 
 ## Controles resumidos
 
-Somente leitura · sem segredo · sem persistência · validação Zod de entrada e saída (+ revalidação no handler) · timeout 5 s + 1 retry · teto de 1 MB na resposta · cache 5 min com teto de 1000 entradas · rate limit 120/min por tool + 600/min por IP no HTTP · saída sanitizada · HTTP local por padrão com security headers, sem CORS e Origin restrita · log sem argumentos · Gitleaks + Dependabot + npm audit + Trivy + Semgrep + CodeQL estendido + Dependency Review + Scorecard no CI · actions dos workflows novos fixadas por SHA · branch protection no main.
+Somente leitura · sem segredo · sem persistência · validação Zod de entrada e saída (+ revalidação no handler) · timeout 5 s + 1 retry · teto de 1 MB na resposta · cache 5 min com teto de 1000 entradas · rate limit 120/min por tool + 600/min por IP no HTTP · saída sanitizada · HTTP local por padrão com security headers, sem CORS e Origin restrita · log sem argumentos · Gitleaks + Dependabot + npm audit + Trivy + Semgrep + CodeQL estendido + Dependency Review + Scorecard no CI · actions fixadas por SHA em todos os workflows (ci.yml incluído, desde 2026-12-06) · branch protection no main.
+
+## Pente fino final — 2026-12-06 (baseline v2.1)
+
+Auditoria item por item (A1–A28 + M1–M6), com correções aplicadas:
+
+- **A17 (SHA pins) — corrigido:** o `ci.yml` era o único workflow com
+  actions por tag (`checkout@v4`, `setup-node@v4`, `gitleaks-action@v2`,
+  `upload-sarif@v3`, `trivy-action@v0.36.0`). Todas fixadas por SHA
+  completo (verificado via API do GitHub em 2026-12-06); o Dependabot
+  (github-actions) mantém os pins atualizados. Próxima execução do
+  Scorecard deve elevar Pinned-Dependencies.
+- **A14 (Node EOL) — corrigido:** o CI rodava Node 20 (EOL em
+  2026-04-30). CI passado para Node 22.
+- **A25 (SBOM) — corrigido:** job `sbom` no CI gera `sbom.cdx.json`
+  (CycloneDX, via `npm sbom`) a cada push/PR e publica como artefato
+  (retenção 90 dias). Snapshot em `sbom.cdx.json` na raiz, gerado do
+  lockfile atual; regenerar o snapshot quando as dependências mudarem
+  (baixar o artefato do CI).
+- **A26 (plano de incidente) — corrigido:** `docs/INCIDENT-RESPONSE.md`
+  com os 5 pontos (quem, conter, prazo, comunicar, registrar).
+- **A5 (secret scanning) — verificado:** `secret_scanning` + push
+  protection habilitados; padrões não-provedor e validity checks NÃO
+  aplicáveis via API (o PATCH retorna 200 mas não aplica — registrado;
+  validity checks exigem plano Team/Enterprise segundo a documentação
+  do GitHub; padrões não-provedor exigem toggle na interface web).
+- **A12/A15/A16/A18/A19 — verificados:** CI verde no HEAD; branch
+  protection com status checks (strict, sem exigir PR); dependency
+  review em PRs; Scorecard 6,7/10 registrado; CodeQL
+  `security-extended` + Semgrep com SARIF.
