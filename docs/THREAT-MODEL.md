@@ -59,12 +59,21 @@ Curto, porque o projeto é pequeno — mas o ativo aqui é sério: **a confianç
   Token-Permissions subiu de 8 para 10 (writes no nível do job) e
   Pinned-Dependencies de 1 para 4 (actions dos workflows novos fixadas
   por SHA; o `ci.yml` pré-existente seguia por tag — corrigido no pente
-  fino de 2026-12-06; re-execução do Scorecard após o fix deve elevar
-  o item). Branch-Protection
+  fino de 2026-12-06; ver re-execução abaixo). Branch-Protection
   segue -1 por erro interno do Scorecard ("Resource not accessible by
   integration" — o token da action não lê a configuração de proteção;
   limitação do Scorecard, não do repo: a proteção está ativa e foi
   verificada por `GET /branches/main/protection`).
+- Re-execução (workflow `Scorecard`, sob demanda em 2026-12-06,
+  commit `502efc2`, após o fix das Actions do `ci.yml`):
+  **sucesso, score agregado 6,9/10** (era 6,7). Pinned-Dependencies
+  subiu de 4 para **8/10** — o que falta para 10 é o `pipCommand not
+  pinned by hash`: o Semgrep é instalado via
+  `pipx install semgrep==1.188.0` (sem hash — o pipx não suporta pin
+  por hash). Registrado, não corrigido: trocar a instalação por
+  `--require-hashes` adicionaria fragilidade ao CI por 2 pontos de
+  uma métrica P2; a exigência da baseline (A17 — Actions por SHA)
+  está cumprida em todos os workflows.
 - O Scorecard é somente leitura (medição, não portão): um score baixo
   numa checagem vira item de melhoria registrado aqui, não falha de CI.
 
