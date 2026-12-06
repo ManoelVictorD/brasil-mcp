@@ -7,7 +7,7 @@
   "dependencies": {
     "@modelcontextprotocol/node": "2.1.2",
     "@modelcontextprotocol/server": "2.4.0",
-    "zod": "4.2.0"
+    "zod": "4.6.7"
   },
   "description": "Servidor MCP com dados públicos brasileiros — CEP, CNPJ, feriados e câmbio (BCB). Local, gratuito e aberto.",
   "devDependencies": {
