@@ -54,6 +54,15 @@ Curto, porque o projeto é pequeno — mas o ativo aqui é sério: **a confianç
   Corrigido em 2026-12-06: topo `read-all` + writes no nível do job
   (ver `scorecard.yml`); re-execução sob demanda após o fix para
   confirmar a publicação e o novo score.
+- Re-execução (workflow `Scorecard`, sob demanda em 2026-12-06,
+  commit `9ec1478`): **sucesso, score agregado 6,7/10** (era 6,3).
+  Token-Permissions subiu de 8 para 10 (writes no nível do job) e
+  Pinned-Dependencies de 1 para 4 (actions dos workflows novos fixadas
+  por SHA; o `ci.yml` pré-existente segue por tag). Branch-Protection
+  segue -1 por erro interno do Scorecard ("Resource not accessible by
+  integration" — o token da action não lê a configuração de proteção;
+  limitação do Scorecard, não do repo: a proteção está ativa e foi
+  verificada por `GET /branches/main/protection`).
 - O Scorecard é somente leitura (medição, não portão): um score baixo
   numa checagem vira item de melhoria registrado aqui, não falha de CI.
 
