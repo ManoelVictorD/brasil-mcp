@@ -115,3 +115,19 @@ Auditoria item por item (A1–A28 + M1–M6), com correções aplicadas:
   protection com status checks (strict, sem exigir PR); dependency
   review em PRs; Scorecard 6,7/10 registrado; CodeQL
   `security-extended` + Semgrep com SARIF.
+
+## Correções 2026-12-07 (auditoria baseline v2.3)
+
+- **A21 (teste adversário):** `docs/TESTE-ADVERSARIO.md` + suíte
+  `src/__tests__/adversario.test.ts` (9 vetores: esquemas hostis das
+  5 tools, `__proto__` nos argumentos, prompt injection via dado
+  externo, rajada acima do rate limit no nível da tool, tool
+  inexistente). Nenhuma correção de código necessária — as defesas já
+  existiam e foram confirmadas. Detalhe de camada registrado: a
+  sanitização da saída acontece no `okResult` (fronteira do handler);
+  o núcleo interno devolve o dado cru.
+- **zizmor:** `zizmor .github/workflows/` limpo em 2026-12-07 (job
+  `zizmor` no CI); corrigidos os 7 `artipacked`
+  (`persist-credentials: false` em todos os checkouts de `ci.yml`,
+  `codeql.yml` e `dependency-review.yml`).
+- **Dependabot:** 0 alertas abertos (verificado 2026-12-07).
