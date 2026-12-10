@@ -18,7 +18,7 @@ import { cepInputSchema } from '../src/tools/cep';
 const RUNS = Number(process.env.FUZZ_RUNS ?? 1000);
 
 const digitsArb = (min: number, max: number) =>
-  fc.stringOf(fc.constantFrom(...'0123456789'), { minLength: min, maxLength: max });
+  fc.string({ unit: fc.constantFrom(...'0123456789'), minLength: min, maxLength: max });
 
 const formattedDocArb = fc.oneof(
   digitsArb(1, 18),
