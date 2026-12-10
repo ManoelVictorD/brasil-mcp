@@ -3,7 +3,7 @@ name: CI
 # Actions fixadas por SHA (não por tag móvel): uma tag pode ser
 # reescrita; o SHA não. O Dependabot (github-actions) propõe a
 # atualização quando sai versão nova — o pin não congela para sempre.
-# Node 24.22.3 no CI (A32 — patch vigente; Node 20 atingiu EOL em 2026-04-30).
+# Node 24.24.0 no CI (A32 — patch vigente; Node 20 atingiu EOL em 2026-04-30).
 
 on:
   push:
@@ -25,10 +25,10 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Setup Node.js 24.22.3
+      - name: Setup Node.js 24.24.0
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 24.22.3
+          node-version: 24.24.0
           cache: npm
 
       - name: Instalar dependências
@@ -113,10 +113,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup Node.js 24.22.3
+      - name: Setup Node.js 24.24.0
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
-          node-version: 24.22.3
+          node-version: 24.24.0
           cache: npm
 
       - name: Instalar dependências
