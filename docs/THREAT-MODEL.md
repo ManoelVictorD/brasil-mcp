@@ -131,3 +131,8 @@ Auditoria item por item (A1–A28 + M1–M6), com correções aplicadas:
   (`persist-credentials: false` em todos os checkouts de `ci.yml`,
   `codeql.yml` e `dependency-review.yml`).
 - **Dependabot:** 0 alertas abertos (verificado 2026-12-07).
+
+## Canary token (A49) — plantado 11/12/2026
+
+- **URL:** https://canarytokens.com/images/tags/articles/1vkt76f8mpg3d0sx0exdr9v92/payments.js — alerta para victorduarterabelo@gmail.com. Tipo URL (nunca credencial): se a URL for acessada, um alerta vai para o e-mail de monitoramento.
+- **Nunca canary do tipo credencial:** tripularia o A1 (Gitleaks) e enfraqueceria a detecção de segredos reais.
