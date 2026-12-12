@@ -71,7 +71,7 @@ describe("auditoria 12/12 — brasil-mcp", () => {
       texto: "a\u0085b\u202ec\u200bd",
       ["__proto__"]: { poluido: true },
       aninhado: { ["chave\u0001ruim"]: "ok" },
-    }) as Record<string, unknown>;
+    });
     expect(clean.texto).toBe("abcd");
     expect(Object.prototype).not.toHaveProperty("poluido");
     expect(JSON.stringify(clean)).not.toContain("__proto__");

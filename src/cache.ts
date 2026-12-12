@@ -61,7 +61,7 @@ export function coalesce<T>(key: string, loader: () => Promise<T>): Promise<T> {
   const existing = inflight.get(key) as Promise<T> | undefined;
   if (existing) return existing.then((v) => structuredClone(v));
   const promise = loader();
-  inflight.set(key, promise as Promise<unknown>);
+  inflight.set(key, promise);
   return promise
     .then((v) => structuredClone(v))
     .finally(() => {
