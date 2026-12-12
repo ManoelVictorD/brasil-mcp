@@ -17,10 +17,10 @@ import { errorResult, okResult } from "../results.js";
 
 export const validaInputSchema = z.object({
   documento: z
-    .union([z.string(), z.number().int().nonnegative()])
-    .transform((v) => String(v))
-    .min(1, "Informe o documento")
-    .max(18, "Documento longo demais")
+    .union([
+      z.string().min(1, "Informe o documento").max(18, "Documento longo demais"),
+      z.number().int().nonnegative().transform((v) => String(v)).pipe(z.string().max(18)),
+    ])
     .describe("CPF (11 dígitos) ou CNPJ (14 dígitos), com ou sem formatação."),
 });
 

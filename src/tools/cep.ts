@@ -18,11 +18,10 @@ export const cepInputSchema = z.object({
   // z.coerce: alguns clientes MCP enviam o CEP como número (JSON sem aspas);
   // a coerção normaliza para string e o regex valida os 8 dígitos.
   // `.max(8)`: entrada gigante é rejeitada antes do regex (falha rápida).
-  cep: z
-    .union([z.string(), z.number().int().nonnegative()])
-    .transform((v) => String(v))
-    .max(8, "CEP deve ter exatamente 8 dígitos, sem traço ou espaço.")
-    .regex(/^\d{8}$/, "CEP deve ter exatamente 8 dígitos, sem traço ou espaço."),
+  cep: z.union([
+    z.string().max(8).regex(/^\d{8}$/, "CEP deve ter exatamente 8 dígitos, sem traço ou espaço."),
+    z.number().int().nonnegative().transform((v) => String(v)).pipe(z.string().regex(/^\d{8}$/)),
+  ]),
 });
 
 export const cepOutputSchema = z.object({

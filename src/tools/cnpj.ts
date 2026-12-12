@@ -19,11 +19,10 @@ import { errorResult, okResult } from "../results.js";
 export const cnpjInputSchema = z.object({
   // z.coerce: ver o comentário em cep.ts — alguns clientes enviam número.
   // `.max(14)`: entrada gigante é rejeitada antes do regex (falha rápida).
-  cnpj: z
-    .union([z.string(), z.number().int().nonnegative()])
-    .transform((v) => String(v))
-    .max(14, "CNPJ deve ter exatamente 14 dígitos, sem pontuação.")
-    .regex(/^\d{14}$/, "CNPJ deve ter exatamente 14 dígitos, sem pontuação."),
+  cnpj: z.union([
+    z.string().max(14).regex(/^\d{14}$/, "CNPJ deve ter exatamente 14 dígitos, sem pontuação."),
+    z.number().int().nonnegative().transform((v) => String(v)).pipe(z.string().regex(/^\d{14}$/)),
+  ]),
 });
 
 export const cnpjOutputSchema = z.object({
