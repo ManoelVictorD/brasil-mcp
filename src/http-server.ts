@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import { createServer as createHttpServer, IncomingMessage } from "node:http";
-import type { IncomingMessage, ServerResponse } from "node:http";
+import type { ServerResponse } from "node:http";
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import {
   toNodeHandler,
