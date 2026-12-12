@@ -33,7 +33,8 @@ class MemoryCache {
       this.store.delete(key);
       return undefined;
     }
-    return entry.value;
+    // Clone: quem muta o resultado não envenena o cache.
+    return structuredClone(entry.value);
   }
 
   set(key: string, value: unknown, ttlMs: number = CACHE_TTL_MS): void {
@@ -41,7 +42,7 @@ class MemoryCache {
       const oldest = this.store.keys().next().value;
       if (oldest !== undefined) this.store.delete(oldest);
     }
-    this.store.set(key, { expiresAt: Date.now() + ttlMs, value });
+    this.store.set(key, { expiresAt: Date.now() + ttlMs, value: structuredClone(value) });
   }
 
   /** Só para testes e para desligamento limpo. */
@@ -52,3 +53,18 @@ class MemoryCache {
 
 /** Instância única usada por todas as tools. */
 export const cache = new MemoryCache();
+
+/** Misses concorrentes da mesma chave compartilham uma única busca. */
+const inflight = new Map<string, Promise<unknown>>();
+
+export function coalesce<T>(key: string, loader: () => Promise<T>): Promise<T> {
+  const existing = inflight.get(key) as Promise<T> | undefined;
+  if (existing) return existing.then((v) => structuredClone(v));
+  const promise = loader();
+  inflight.set(key, promise as Promise<unknown>);
+  return promise
+    .then((v) => structuredClone(v))
+    .finally(() => {
+      if (inflight.get(key) === (promise as Promise<unknown>)) inflight.delete(key);
+    });
+}

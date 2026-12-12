@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { CallToolResult } from "@modelcontextprotocol/server";
-import { cache } from "../cache.js";
+import { cache, coalesce } from "../cache.js";
 import { fetchJson, UpstreamError } from "../fetchJson.js";
 import { logTool } from "../log.js";
 import { rateLimitExceeded } from "../rateLimit.js";
@@ -20,7 +20,8 @@ export const cnpjInputSchema = z.object({
   // z.coerce: ver o comentário em cep.ts — alguns clientes enviam número.
   // `.max(14)`: entrada gigante é rejeitada antes do regex (falha rápida).
   cnpj: z
-    .coerce.string()
+    .union([z.string(), z.number().int().nonnegative()])
+    .transform((v) => String(v))
     .max(14, "CNPJ deve ter exatamente 14 dígitos, sem pontuação.")
     .regex(/^\d{14}$/, "CNPJ deve ter exatamente 14 dígitos, sem pontuação."),
 });
@@ -54,12 +55,19 @@ export async function consultaCnpj(cnpj: string): Promise<CnpjResult> {
   const cacheKey = `cnpj:${cnpj}`;
   const cached = cache.get(cacheKey) as CnpjResult | undefined;
   if (cached !== undefined) return cached;
+  return coalesce(cacheKey, () => fetchCnpj(cnpj, cacheKey));
+}
+
+async function fetchCnpj(cnpj: string, cacheKey: string): Promise<CnpjResult> {
 
   const data = await fetchJson(
     `https://brasilapi.com.br/api/cnpj/v1/${cnpj}`,
     brasilApiCnpjSchema,
     "BrasilAPI",
   );
+  if (data.cnpj.replace(/\D/g, "") !== cnpj || !/^[A-Z]{2}$/.test(data.uf)) {
+    throw new UpstreamError("BrasilAPI devolveu um formato inesperado");
+  }
   const result: CnpjResult = {
     cnpj: data.cnpj.replace(/\D/g, ""),
     razao_social: data.razao_social,

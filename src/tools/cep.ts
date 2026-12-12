@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { CallToolResult } from "@modelcontextprotocol/server";
-import { cache } from "../cache.js";
+import { cache, coalesce } from "../cache.js";
 import { fetchJson, UpstreamError } from "../fetchJson.js";
 import { logTool } from "../log.js";
 import { rateLimitExceeded } from "../rateLimit.js";
@@ -19,7 +19,8 @@ export const cepInputSchema = z.object({
   // a coerção normaliza para string e o regex valida os 8 dígitos.
   // `.max(8)`: entrada gigante é rejeitada antes do regex (falha rápida).
   cep: z
-    .coerce.string()
+    .union([z.string(), z.number().int().nonnegative()])
+    .transform((v) => String(v))
     .max(8, "CEP deve ter exatamente 8 dígitos, sem traço ou espaço.")
     .regex(/^\d{8}$/, "CEP deve ter exatamente 8 dígitos, sem traço ou espaço."),
 });
@@ -52,6 +53,10 @@ export async function consultaCep(cep: string): Promise<CepResult> {
   const cacheKey = `cep:${cep}`;
   const cached = cache.get(cacheKey) as CepResult | undefined;
   if (cached !== undefined) return cached;
+  return coalesce(cacheKey, () => fetchCep(cep, cacheKey));
+}
+
+async function fetchCep(cep: string, cacheKey: string): Promise<CepResult> {
 
   const data = await fetchJson(
     `https://viacep.com.br/ws/${cep}/json/`,
@@ -71,6 +76,10 @@ export async function consultaCep(cep: string): Promise<CepResult> {
     data.uf === undefined ||
     data.ibge === undefined
   ) {
+    throw new UpstreamError("ViaCEP devolveu um formato inesperado");
+  }
+  // Eco do identificador: upstream trocado não devolve outro CEP como verdade.
+  if (data.cep.replace(/\D/g, "") !== cep || !/^[A-Z]{2}$/.test(data.uf) || !/^\d+$/.test(data.ibge)) {
     throw new UpstreamError("ViaCEP devolveu um formato inesperado");
   }
   const result: CepResult = {

@@ -136,3 +136,6 @@ Auditoria item por item (A1–A28 + M1–M6), com correções aplicadas:
 
 - **URL:** https://canarytokens.com/images/tags/articles/1vkt76f8mpg3d0sx0exdr9v92/payments.js — alerta para victorduarterabelo@gmail.com. Tipo URL (nunca credencial): se a URL for acessada, um alerta vai para o e-mail de monitoramento.
 - **Nunca canary do tipo credencial:** tripularia o A1 (Gitleaks) e enfraqueceria a detecção de segredos reais.
+
+## Auditoria 12/12 (passadas 3/4)
+Teto de corpo HTTP contado no stream (chunked não contorna), poda/teto de IPs e Host malformado vira 400. Fetch upstream com allowlist HTTPS dos três hosts e `redirect: "error"` (sem SSRF por redirect); erro de rede sem ecoar mensagem crua. Eco de CEP/CNPJ conferido; câmbio só aceita boletim do dia pedido, ordenado por hora, cotação positiva; feriados com teto/formato/ano conferidos. Sanitização cobre C1/bidi/zero-width, chaves, profundidade e `__proto__`; cache com clone e coalescência de misses; documento com lixo ao redor não valida; limite por env estrito com teto.

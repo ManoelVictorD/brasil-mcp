@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { CallToolResult } from "@modelcontextprotocol/server";
-import { cache } from "../cache.js";
+import { cache, coalesce } from "../cache.js";
 import { fetchJson, UpstreamError } from "../fetchJson.js";
 import { logTool } from "../log.js";
 import { rateLimitExceeded } from "../rateLimit.js";
@@ -63,13 +63,15 @@ export const cambioOutputSchema = z.object({
 export type CambioResult = z.infer<typeof cambioOutputSchema>;
 
 const bcbSchema = z.looseObject({
-  value: z.array(
-    z.looseObject({
-      cotacaoCompra: z.number(),
-      cotacaoVenda: z.number(),
-      dataHoraCotacao: z.string(),
-    }),
-  ),
+  value: z
+    .array(
+      z.looseObject({
+        cotacaoCompra: z.number().positive().max(10_000),
+        cotacaoVenda: z.number().positive().max(10_000),
+        dataHoraCotacao: z.string().regex(/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}/),
+      }),
+    )
+    .max(20),
 });
 
 /** Hoje no fuso de Brasília, no formato AAAA-MM-DD. */
@@ -102,6 +104,14 @@ export async function cambioBcb(args: {
   const cacheKey = `cambio:${args.moeda}:${requested}`;
   const cached = cache.get(cacheKey) as CambioResult | undefined;
   if (cached !== undefined) return cached;
+  return coalesce(cacheKey, () => fetchCambio(args, requested, cacheKey));
+}
+
+async function fetchCambio(
+  args: { moeda: "USD" | "EUR" | "GBP"; data?: string | undefined },
+  requested: string,
+  cacheKey: string,
+): Promise<CambioResult> {
 
   for (let back = 0; back <= MAX_LOOKBACK_DAYS; back++) {
     const day = daysBefore(requested, back);
@@ -110,9 +120,12 @@ export async function cambioBcb(args: {
       `CotacaoMoedaDia(moeda=@moeda,dataCotacao=@dataCotacao)` +
       `?@moeda='${args.moeda}'&@dataCotacao='${toBcbDate(day)}'&$format=json`;
     const data = await fetchJson(url, bcbSchema, "BCB");
-    const quotes = data.value;
+    // Só boletins DO dia pedido, ordenados por hora: o último é o
+    // Fechamento. Boletim de outro dia nunca passa como o do dia.
+    const quotes = data.value
+      .filter((q) => q.dataHoraCotacao.slice(0, 10) === day)
+      .sort((a, b) => a.dataHoraCotacao.localeCompare(b.dataHoraCotacao));
     if (quotes.length === 0) continue;
-    // Último boletim do dia (Fechamento, quando existe).
     const last = quotes[quotes.length - 1];
     if (last === undefined) continue;
     const result: CambioResult = {

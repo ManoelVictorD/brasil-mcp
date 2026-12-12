@@ -25,19 +25,29 @@ import type { CallToolResult } from "@modelcontextprotocol/server";
 const MAX_STRING_LENGTH = 500;
 /** Controles C0/C1 e DEL, exceto \n e \t (quebra de linha e tab legítimos). */
 // eslint-disable-next-line no-control-regex -- remover caracteres de controle é exatamente o objetivo deste regex.
-const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
+const CONTROL_CHARS =
+  /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060\u2066-\u2069\uFEFF]/g;
 
-function sanitizeValue(value: unknown): unknown {
-  if (typeof value === "string") {
-    return value.replace(CONTROL_CHARS, "").slice(0, MAX_STRING_LENGTH);
-  }
+const MAX_DEPTH = 8;
+const MAX_ITEMS = 1000;
+
+function sanitizeString(value: string): string {
+  return value.replace(CONTROL_CHARS, "").slice(0, MAX_STRING_LENGTH);
+}
+
+function sanitizeValue(value: unknown, depth = 0): unknown {
+  if (typeof value === "string") return sanitizeString(value);
+  if (depth > MAX_DEPTH) return "[cortado: profundidade]";
   if (Array.isArray(value)) {
-    return value.map((item) => sanitizeValue(item));
+    return value.slice(0, MAX_ITEMS).map((item) => sanitizeValue(item, depth + 1));
   }
   if (typeof value === "object" && value !== null) {
     const clean: Record<string, unknown> = {};
-    for (const [key, item] of Object.entries(value)) {
-      clean[key] = sanitizeValue(item);
+    for (const [key, item] of Object.entries(value).slice(0, MAX_ITEMS)) {
+      const cleanKey = sanitizeString(key).slice(0, 100);
+      // __proto__/constructor/prototype nunca viram chave do objeto limpo.
+      if (cleanKey === "__proto__" || cleanKey === "constructor" || cleanKey === "prototype") continue;
+      clean[cleanKey] = sanitizeValue(item, depth + 1);
     }
     return clean;
   }
@@ -57,13 +67,9 @@ export function sanitizeOutput(
  * `{erro, detalhe}` com `isError: true`, como manda o contrato.
  */
 export function errorResult(erro: string, detalhe: string): CallToolResult {
+  const clean = sanitizeOutput({ erro, detalhe });
   return {
-    content: [
-      {
-        type: "text",
-        text: JSON.stringify({ erro, detalhe }, null, 2),
-      },
-    ],
+    content: [{ type: "text", text: JSON.stringify(clean, null, 2) }],
     isError: true,
   };
 }

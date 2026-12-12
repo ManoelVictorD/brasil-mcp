@@ -24,11 +24,12 @@ const DEFAULT_MAX_CALLS_PER_MINUTE = 120;
 function readLimitFromEnv(): number {
   const raw = process.env.BRASIL_MCP_RATE_LIMIT_PER_MINUTE;
   if (raw === undefined) return DEFAULT_MAX_CALLS_PER_MINUTE;
+  if (!/^\d+$/.test(raw.trim())) return DEFAULT_MAX_CALLS_PER_MINUTE;
   const parsed = Number.parseInt(raw, 10);
   if (!Number.isInteger(parsed) || parsed <= 0) {
     return DEFAULT_MAX_CALLS_PER_MINUTE;
   }
-  return parsed;
+  return Math.min(parsed, 10_000);
 }
 
 export const RATE_LIMIT_MAX_CALLS = readLimitFromEnv();

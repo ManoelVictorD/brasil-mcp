@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { CallToolResult } from "@modelcontextprotocol/server";
-import { cache } from "../cache.js";
+import { cache, coalesce } from "../cache.js";
 import { fetchJson, UpstreamError } from "../fetchJson.js";
 import { logTool } from "../log.js";
 import { rateLimitExceeded } from "../rateLimit.js";
@@ -37,25 +37,38 @@ export const feriadosOutputSchema = z.object({
 
 export type FeriadosResult = z.infer<typeof feriadosOutputSchema>;
 
-const brasilApiFeriadosSchema = z.array(
-  z.looseObject({
-    date: z.string(),
-    name: z.string(),
-    type: z.string(),
-  }),
-);
+const brasilApiFeriadosSchema = z
+  .array(
+    z.looseObject({
+      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      name: z.string().min(1).max(200),
+      type: z.string().min(1).max(50),
+    }),
+  )
+  .max(40);
 
 /** Núcleo da tool, testável sem MCP (o `fetch` global é mockado nos testes). */
 export async function feriadosNacionais(ano: number): Promise<FeriadosResult> {
   const cacheKey = `feriados:${String(ano)}`;
   const cached = cache.get(cacheKey) as FeriadosResult | undefined;
   if (cached !== undefined) return cached;
+  return coalesce(cacheKey, () => fetchFeriados(ano, cacheKey));
+}
+
+async function fetchFeriados(ano: number, cacheKey: string): Promise<FeriadosResult> {
 
   const data = await fetchJson(
     `https://brasilapi.com.br/api/feriados/v1/${String(ano)}`,
     brasilApiFeriadosSchema,
     "BrasilAPI",
   );
+  for (const item of data) {
+    const [y, m, d] = item.date.split("-").map(Number);
+    const dt = new Date(Date.UTC(y ?? 0, (m ?? 1) - 1, d ?? 1));
+    if (y !== ano || dt.getUTCFullYear() !== y || dt.getUTCMonth() !== (m ?? 1) - 1 || dt.getUTCDate() !== d) {
+      throw new UpstreamError("BrasilAPI devolveu um formato inesperado");
+    }
+  }
   const result: FeriadosResult = {
     ano,
     feriados: data.map((item) => ({

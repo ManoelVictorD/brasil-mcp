@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { createServer as createHttpServer } from "node:http";
+import { createServer as createHttpServer, IncomingMessage } from "node:http";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import {
@@ -100,12 +100,23 @@ function isLocalOrigin(origin: string): boolean {
 }
 
 /** Rate limit por IP: `true` quando a requisição cabe no limite. */
+const MAX_TRACKED_IPS = 10_000;
+
 function checkIpRateLimit(ip: string): {
   allowed: boolean;
   retryAfterSeconds: number;
 } {
   const now = Date.now();
   const windowStart = now - HTTP_RATE_LIMIT_WINDOW_MS;
+  // Poda IPs expirados e teto de chaves (IPv6 rotativo não cresce sem fim).
+  if (!requestsByIp.has(ip) && requestsByIp.size >= MAX_TRACKED_IPS) {
+    for (const [key, times] of requestsByIp) {
+      if ((times[times.length - 1] ?? 0) <= windowStart) requestsByIp.delete(key);
+    }
+    if (requestsByIp.size >= MAX_TRACKED_IPS) {
+      return { allowed: false, retryAfterSeconds: 60 };
+    }
+  }
   const previous = requestsByIp.get(ip) ?? [];
   const recent = previous.filter((t) => t > windowStart);
   if (recent.length >= HTTP_RATE_LIMIT_MAX_CALLS) {
@@ -131,13 +142,50 @@ const handler = createMcpHandler(() => createServer(), {
 });
 const nodeHandler = toNodeHandler(handler);
 
+/** Lê o corpo contando bytes (chunked também): null = acima do teto. */
+function readBodyCapped(req: IncomingMessage): Promise<Buffer | null> {
+  return new Promise((resolvePromise) => {
+    const chunks: Buffer[] = [];
+    let total = 0;
+    let settled = false;
+    req.on("data", (chunk: Buffer) => {
+      total += chunk.length;
+      if (total > MAX_REQUEST_BYTES) {
+        if (!settled) {
+          settled = true;
+          resolvePromise(null);
+        }
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on("end", () => {
+      if (!settled) {
+        settled = true;
+        resolvePromise(Buffer.concat(chunks));
+      }
+    });
+    req.on("error", () => {
+      if (!settled) {
+        settled = true;
+        resolvePromise(null);
+      }
+    });
+  });
+}
+
 const server = createHttpServer((req: IncomingMessage, res: ServerResponse) => {
+  void handleRequest(req, res);
+});
+
+async function handleRequest(req: IncomingMessage, res: ServerResponse): Promise<void> {
   const ip = req.socket.remoteAddress ?? "desconhecido";
 
-  // Corpo gigante nem chega ao handler do SDK.
   const contentLength = Number(req.headers["content-length"] ?? 0);
   if (Number.isInteger(contentLength) && contentLength > MAX_REQUEST_BYTES) {
     sendJson(res, 413, { erro: "corpo_grande_demais" });
+    req.destroy();
     return;
   }
 
@@ -152,7 +200,13 @@ const server = createHttpServer((req: IncomingMessage, res: ServerResponse) => {
     return;
   }
 
-  const url = new URL(req.url ?? "/", `http://${req.headers.host ?? "127.0.0.1"}`);
+  let url: URL;
+  try {
+    url = new URL(req.url ?? "/", `http://${req.headers.host ?? "127.0.0.1"}`);
+  } catch {
+    sendJson(res, 400, { erro: "requisicao_invalida" });
+    return;
+  }
   if (url.pathname === "/mcp") {
     // Origem restrita (ver o comentário no topo do arquivo).
     const origin = req.headers.origin;
@@ -161,8 +215,23 @@ const server = createHttpServer((req: IncomingMessage, res: ServerResponse) => {
       return;
     }
     setSecurityHeaders(res);
-    // `node:http` tipa `method` como `string | undefined`; o adaptador
-    // do SDK exige `string` — o método sempre existe numa request real.
+    if (req.method === "POST" || req.method === "PUT" || req.method === "PATCH") {
+      // Teto contado no stream: Transfer-Encoding chunked (sem
+      // Content-Length) não contorna mais o limite (auditoria 12/12).
+      const body = await readBodyCapped(req);
+      if (body === null) {
+        if (!res.headersSent) sendJson(res, 413, { erro: "corpo_grande_demais" });
+        return;
+      }
+      const replay = new IncomingMessage(req.socket);
+      replay.method = req.method;
+      replay.url = req.url;
+      replay.headers = { ...req.headers, "content-length": String(body.length) };
+      replay.push(body);
+      replay.push(null);
+      void nodeHandler(replay as NodeIncomingMessageLike, res);
+      return;
+    }
     void nodeHandler(req as NodeIncomingMessageLike, res);
     return;
   }
@@ -171,7 +240,7 @@ const server = createHttpServer((req: IncomingMessage, res: ServerResponse) => {
     return;
   }
   sendJson(res, 404, { erro: "rota_nao_encontrada" });
-});
+}
 
 server.listen(PORT, HOST, () => {
   console.error(`[brasil-mcp] HTTP em http://${HOST}:${String(PORT)}/mcp`);

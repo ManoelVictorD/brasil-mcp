@@ -17,7 +17,8 @@ import { errorResult, okResult } from "../results.js";
 
 export const validaInputSchema = z.object({
   documento: z
-    .coerce.string()
+    .union([z.string(), z.number().int().nonnegative()])
+    .transform((v) => String(v))
     .min(1, "Informe o documento")
     .max(18, "Documento longo demais")
     .describe("CPF (11 dígitos) ou CNPJ (14 dígitos), com ou sem formatação."),
@@ -30,6 +31,11 @@ export const validaOutputSchema = z.object({
 
 function onlyDigits(value: string): string {
   return value.replace(/\D/g, "");
+}
+
+/** Só dígitos e pontuação de formatação; letra ao redor invalida. */
+function hasOnlyDocumentChars(value: string): boolean {
+  return /^[0-9.\-/ ]+$/.test(value.trim());
 }
 
 function allSameDigits(digits: string): boolean {
@@ -70,6 +76,7 @@ export function isValidCnpj(digits: string): boolean {
 export function validateDocument(
   documento: string,
 ): { valido: boolean; tipo: "cpf" | "cnpj" | null } {
+  if (!hasOnlyDocumentChars(documento)) return { valido: false, tipo: null };
   const digits = onlyDigits(documento);
   if (digits.length === 11) {
     return { valido: isValidCpf(digits), tipo: "cpf" };

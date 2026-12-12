@@ -24,6 +24,25 @@ const RETRY_DELAY_MS = 500;
  */
 export const MAX_RESPONSE_BYTES = 1_000_000;
 
+/** Hosts upstream permitidos (SSRF: redirect/API comprometida não leva a destino interno). */
+export const ALLOWED_UPSTREAM_HOSTS = new Set([
+  "viacep.com.br",
+  "brasilapi.com.br",
+  "olinda.bcb.gov.br",
+]);
+
+function assertAllowedUrl(url: string, label: string): void {
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    throw new UpstreamError(`${label}: URL inválida`);
+  }
+  if (parsed.protocol !== "https:" || !ALLOWED_UPSTREAM_HOSTS.has(parsed.hostname)) {
+    throw new UpstreamError(`${label}: destino não permitido`);
+  }
+}
+
 /** Lê o corpo da resposta como texto, abortando acima do teto. */
 async function readBodyWithLimit(
   response: Response,
@@ -85,10 +104,14 @@ export async function fetchJson<T>(
   schema: z.ZodType<T>,
   label: string,
 ): Promise<T> {
+  assertAllowedUrl(url, label);
   let lastError: unknown;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     try {
       const response = await fetch(url, {
+        // Redirect nunca é seguido: 302 para 169.254.169.254/127.0.0.1
+        // vira erro, não busca interna (auditoria 12/12).
+        redirect: "error",
         signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
         headers: {
           Accept: "application/json",
@@ -96,6 +119,7 @@ export async function fetchJson<T>(
         },
       });
       if (!response.ok) {
+        await response.body?.cancel().catch(() => undefined);
         if (response.status >= 500 && attempt < MAX_ATTEMPTS) {
           await sleep(RETRY_DELAY_MS);
           continue;
@@ -131,9 +155,8 @@ export async function fetchJson<T>(
       if (error instanceof DOMException && error.name === "TimeoutError") {
         throw new UpstreamError(`${label}: tempo esgotado (5 s)`);
       }
-      throw new UpstreamError(
-        `${label}: falha de rede — ${error instanceof Error ? error.message : "erro desconhecido"}`,
-      );
+      // Sem ecoar error.message cru (pode conter host/IP interno resolvido).
+      throw new UpstreamError(`${label}: falha de rede ao consultar a API pública`);
     }
   }
   // Inalcançável: o loop sempre retorna ou lança.
