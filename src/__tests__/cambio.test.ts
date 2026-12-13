@@ -7,7 +7,7 @@ import {
 import { cache } from "../cache.js";
 import { jsonResponse, resultJson } from "./helpers.js";
 
-function bcbResponse(quotes: Array<{ compra: number; venda: number; boletim: string }>) {
+function bcbResponse(quotes: Array<{ compra: number; venda: number; boletim: string }>, data = "2026-12-04") {
   return {
     "@odata.context": "https://example.test/$metadata#_CotacaoMoedaDia",
     value: quotes.map((q) => ({
@@ -15,7 +15,7 @@ function bcbResponse(quotes: Array<{ compra: number; venda: number; boletim: str
       paridadeVenda: 1,
       cotacaoCompra: q.compra,
       cotacaoVenda: q.venda,
-      dataHoraCotacao: "2026-12-04 13:00:00.000000",
+      dataHoraCotacao: `${data} 13:00:00.000000`,
       tipoBoletim: q.boletim,
     })),
   };
@@ -61,7 +61,7 @@ describe("cambio_bcb", () => {
       .mockResolvedValueOnce(jsonResponse({ value: [] }))
       .mockResolvedValueOnce(
         jsonResponse(
-          bcbResponse([{ compra: 5.6832, venda: 5.6838, boletim: "Fechamento" }]),
+          bcbResponse([{ compra: 5.6832, venda: 5.6838, boletim: "Fechamento" }], "2026-12-05"),
         ),
       );
     const result = await cambioBcb({ moeda: "USD", data: "2026-12-06" });

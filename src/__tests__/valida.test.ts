@@ -106,11 +106,12 @@ describe("validateDocument", () => {
     expect(validateDocument("")).toEqual({ valido: false, tipo: null });
   });
 
-  it("ignora letras misturadas ao documento", () => {
-    // "abc11144477735" tem 11 dígitos válidos após a limpeza.
+  it("rejeita letras misturadas ao documento", () => {
+    // Endurecimento: só dígitos e pontuação de formatação são aceitos;
+    // letra ao redor invalida, mesmo com 11 dígitos válidos no meio.
     expect(validateDocument("abc11144477735")).toEqual({
-      valido: true,
-      tipo: "cpf",
+      valido: false,
+      tipo: null,
     });
   });
 });
