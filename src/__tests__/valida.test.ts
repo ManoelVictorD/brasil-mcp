@@ -106,10 +106,15 @@ describe("validateDocument", () => {
     expect(validateDocument("")).toEqual({ valido: false, tipo: null });
   });
 
-  it("rejeita letras misturadas ao documento", () => {
-    // Endurecimento: só dígitos e pontuação de formatação são aceitos;
-    // letra ao redor invalida, mesmo com 11 dígitos válidos no meio.
+  it("letras só valem no formato CNPJ alfanumérico (DV confere)", () => {
+    // "abc" + CPF válido vira candidato a CNPJ alfanumérico de 14
+    // caracteres, mas o DV não confere: inválido, nunca CPF válido.
     expect(validateDocument("abc11144477735")).toEqual({
+      valido: false,
+      tipo: "cnpj",
+    });
+    // Símbolo fora da formatação continua inválido sem tipo.
+    expect(validateDocument("11144477735!")).toEqual({
       valido: false,
       tipo: null,
     });

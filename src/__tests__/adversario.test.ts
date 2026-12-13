@@ -36,14 +36,18 @@ describe("vetores 1–2: CEP e CNPJ hostis (esquema)", () => {
     expect(cepInputSchema.safeParse({ cep: "01310100" }).success).toBe(true);
   });
 
-  it("CNPJ formatado, curto, longo e com letras são rejeitados", () => {
+  it("CNPJ curto, longo e com letra no DV são rejeitados; formatado/alfanumérico aceito", () => {
+    // CNPJ alfanumérico vigente (IN RFB 2.229/2024): formatação e letras
+    // nos 12 primeiros caracteres são legítimas; letra no DV, não.
     for (const hostil of [
-      "11.222.333/0001-81", "1122233300018", "112223330001811",
+      "1122233300018", "112223330001811",
       "1122233300018A", "__proto__", "x".repeat(500),
     ]) {
       expect(cnpjInputSchema.safeParse({ cnpj: hostil }).success).toBe(false);
     }
     expect(cnpjInputSchema.safeParse({ cnpj: "11222333000181" }).success).toBe(true);
+    expect(cnpjInputSchema.safeParse({ cnpj: "11.222.333/0001-81" }).success).toBe(true);
+    expect(cnpjInputSchema.safeParse({ cnpj: "12.ABC.345/01DE-35" }).success).toBe(true);
   });
 });
 

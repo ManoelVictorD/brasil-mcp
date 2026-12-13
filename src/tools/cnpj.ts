@@ -5,6 +5,7 @@ import { fetchJson, UpstreamError } from "../fetchJson.js";
 import { logTool } from "../log.js";
 import { rateLimitExceeded } from "../rateLimit.js";
 import { errorResult, okResult } from "../results.js";
+import { CNPJ_FORMAT, normalizeCnpj } from "./valida.js";
 
 /**
  * consulta_cnpj — dados cadastrais de um CNPJ via BrasilAPI (sem chave).
@@ -17,11 +18,17 @@ import { errorResult, okResult } from "../results.js";
  */
 
 export const cnpjInputSchema = z.object({
-  // z.coerce: ver o comentário em cep.ts — alguns clientes enviam número.
-  // `.max(14)`: entrada gigante é rejeitada antes do regex (falha rápida).
+  // CNPJ numérico ou alfanumérico (IN RFB 2.229/2024): 12 caracteres
+  // [0-9A-Z] + 2 dígitos verificadores numéricos, com ou sem formatação
+  // (ex.: 12.ABC.345/01DE-35). Normaliza para a forma sem pontuação.
+  // Número: ver o comentário em cep.ts — alguns clientes enviam número.
   cnpj: z.union([
-    z.string().max(14).regex(/^\d{14}$/, "CNPJ deve ter exatamente 14 dígitos, sem pontuação."),
-    z.number().int().nonnegative().transform((v) => String(v)).pipe(z.string().regex(/^\d{14}$/)),
+    z
+      .string()
+      .max(18)
+      .transform((v) => normalizeCnpj(v))
+      .pipe(z.string().regex(CNPJ_FORMAT, "CNPJ deve ter 14 caracteres (12 alfanuméricos + 2 dígitos verificadores).")),
+    z.number().int().nonnegative().transform((v) => String(v)).pipe(z.string().regex(CNPJ_FORMAT)),
   ]),
 });
 
@@ -64,11 +71,11 @@ async function fetchCnpj(cnpj: string, cacheKey: string): Promise<CnpjResult> {
     brasilApiCnpjSchema,
     "BrasilAPI",
   );
-  if (data.cnpj.replace(/\D/g, "") !== cnpj || !/^[A-Z]{2}$/.test(data.uf)) {
+  if (normalizeCnpj(data.cnpj) !== cnpj || !/^[A-Z]{2}$/.test(data.uf)) {
     throw new UpstreamError("BrasilAPI devolveu um formato inesperado");
   }
   const result: CnpjResult = {
-    cnpj: data.cnpj.replace(/\D/g, ""),
+    cnpj: normalizeCnpj(data.cnpj),
     razao_social: data.razao_social,
     nome_fantasia: data.nome_fantasia ?? "",
     situacao: data.descricao_situacao_cadastral,
@@ -90,7 +97,7 @@ export async function consultaCnpjHandler(args: {
     logTool("consulta_cnpj", "erro");
     return errorResult(
       "entrada_invalida",
-      "CNPJ deve ter exatamente 14 dígitos, sem pontuação.",
+      "CNPJ deve ter 14 caracteres (12 alfanuméricos + 2 dígitos verificadores), com ou sem formatação.",
     );
   }
   const limited = rateLimitExceeded("consulta_cnpj");
