@@ -18,6 +18,7 @@ jobs:
   test:
     name: lint + testes + build
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -52,6 +53,7 @@ jobs:
   gitleaks:
     name: Gitleaks (histórico completo)
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -77,6 +79,7 @@ jobs:
   semgrep:
     name: Semgrep (SAST)
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     permissions:
       security-events: write
     steps:
@@ -96,6 +99,7 @@ jobs:
   trivy:
     name: Trivy (dependências)
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -115,6 +119,7 @@ jobs:
   sbom:
     name: SBOM (CycloneDX)
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     permissions:
       contents: read
       actions: read
@@ -145,6 +150,7 @@ jobs:
   lockfile:
     name: Verificar actions.lock
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     permissions:
       contents: read
     steps:
@@ -164,6 +170,7 @@ jobs:
   zizmor:
     name: Zizmor (auditoria dos workflows)
     runs-on: ubuntu-latest
+    timeout-minutes: 15 # CG-010: todo job tem timeout
     permissions:
       contents: read
     steps:
