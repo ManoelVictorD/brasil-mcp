@@ -103,7 +103,7 @@ describe("consulta_cep", () => {
     // O mock ecoa o CEP da URL: a tool rejeita upstream que devolve
     // outro CEP como verdade (eco do identificador).
     fetchMock.mockImplementation((url: string) => {
-      const cep = /\/ws\/(\d{8})\//.exec(String(url))?.[1] ?? "30140071";
+      const cep = /\/ws\/(\d{8})\//.exec(url)?.[1] ?? "30140071";
       return Promise.resolve(
         jsonResponse({ ...VIA_CEP_OK, cep: `${cep.slice(0, 5)}-${cep.slice(5)}` }),
       );
