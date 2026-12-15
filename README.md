@@ -24,7 +24,7 @@ Somente leitura: nenhuma tool escreve, deleta ou chama nada além das 3 APIs pú
 ```bash
 git clone https://github.com/ManoelVictorD/brasil-mcp.git
 cd brasil-mcp
-npm install
+npm ci
 npm run build
 npm start          # transporte stdio (padrão, local)
 # ou:
@@ -39,7 +39,7 @@ Pré-requisito: **Node 20+**.
 npm test           # 67 testes unitários + de protocolo (Vitest)
 ```
 
-E com o [MCP Inspector](https://github.com/modelcontextprotocol/inspector) (2.15+):
+E com o [MCP Inspector](https://github.com/modelcontextprotocol/inspector) (2.15+) — ferramenta de desenvolvimento opcional, versão fixada abaixo e vetada em `THREAT-MODEL.md` (A36, 15/12/2026); nunca faz parte do runtime nem do CI:
 
 ```bash
 npx -y @modelcontextprotocol/inspector@2.15.0 --cli node dist/stdio.js --method tools/list

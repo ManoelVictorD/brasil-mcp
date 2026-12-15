@@ -70,3 +70,7 @@ superfície inexistente — probabilidade baixa nunca exclui ameaça.
 | 38 | Backup/ransomware/restore | N/A | superfície inexistente neste repo (backend/dados) — nunca por improbabilidade |
 | 39 | Log forjado/ausente | N/A | superfície inexistente neste repo (auth/backend) — nunca por improbabilidade |
 | 40 | Licença/acessibilidade/performance | aplicável | controles da baseline + evidência em CI (ver acima) |
+
+## Vetagem A36 (15/12/2026)
+
+`@modelcontextprotocol/inspector@2.15.0` citado no README é ferramenta de desenvolvimento opcional, executada manualmente pelo desenvolvedor com versão exata fixada; não é dependência do pacote, não entra no CI nem no runtime. Risco residual do `npx -y` (download fora do lockfile) registrado e aceito só para esse uso manual; o caminho preferencial é instalar localmente fixado.
