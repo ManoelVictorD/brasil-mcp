@@ -50,3 +50,25 @@ nomeado com dono e prazo. Camada com GAP não é conformidade declarada.
 GAPs abertos nesta data: Pentest, Mutação, Migração/dados, i18n.
 
 Correção A65 (auditoria quíntupla 15/12/2026): rebaixadas de evidência/N/A para GAP nomeado (dono Pôti, prazo 2026-12-21) por falta de artefato localizável: Performance, Carga, Estresse, Soak, Spike, Compatibilidade, Backup/restore, Observabilidade, Smoke/sanidade. GAP não é conformidade.
+
+## Elevação onda 12 — piso v2.28 não-visual (16/12/2026)
+
+Sem tocar interface/design (frente de design serializa por repo; HEAD
+remoto relido antes do push). Ferramenta real, ratchet medido:
+
+- Coverage com threshold bloqueante no CI (`npm run test:coverage`,
+  @vitest/coverage-v8): medido linhas 89,08 / funções 88,88 / branches 79,43 / statements 87,88 (com helpers de teste; sem eles sobe);
+  thresholds {'lines': 85, 'functions': 85, 'branches': 75, 'statements': 84} (ratchet; meta linhas/funções ≥90,
+  branches ≥85, subir a cada passada).
+- Mutação dirigida (`scripts/mutation-check.mjs`, workflow semanal
+  `mutacao.yml`, actions por SHA + actions.lock): 3 mutantes nomeados
+  nos módulos críticos, break 100% — mortos localmente 3/3.
+- Performance budget (`scripts/perf-budget.mjs` no CI): medido
+  111964 bytes, budget 128759 bytes (+15% ratchet).
+- Frescor: frescor com mecanismo (`scripts/check-frescor.mjs` + workflow semanal `frescor-dados.yml`, validade registrada em `scripts/frescor-dados.json`).
+- innerHTML seguro + monolito ≤800: guarda executável na suíte
+  (`src/__tests__/elevacao-guard.test.ts`), zero atribuição dinâmica.
+- Axe/regressão visual/design: fora desta onda não-visual (frente de
+  design), sem declarar conformidade visual aqui.
+- Snapshot local sincronizado com o HEAD final (clone com .git em
+  ~/workspace/github-repos/brasil-mcp, HEAD conferido = remoto).

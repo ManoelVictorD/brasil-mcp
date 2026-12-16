@@ -1,0 +1,14 @@
+{
+  "itens": [
+    {
+      "nome": "cache-ttl",
+      "fonte": "APIs públicas ao vivo; cache em memória TTL 5 min (src/cache.ts)",
+      "atualizado_em": "2026-12-16",
+      "validadeDias": 180,
+      "contemEm": {
+        "arquivo": "src/cache.ts",
+        "trecho": "CACHE_TTL_MS = 5 * 60 * 1000"
+      }
+    }
+  ]
+}

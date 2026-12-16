@@ -13,6 +13,7 @@
   "devDependencies": {
     "@modelcontextprotocol/client": "2.4.0",
     "@types/node": "24.3.0",
+    "@vitest/coverage-v8": "5.1.2",
     "eslint": "9.34.0",
     "fast-check": "^4.11.0",
     "typescript": "5.9.2",
@@ -48,7 +49,11 @@
     "start:http": "node dist/http-server.js",
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:coverage": "vitest run --coverage",
+    "mutation": "node scripts/mutation-check.mjs",
+    "perf-budget": "node scripts/perf-budget.mjs",
+    "check:frescor": "node scripts/check-frescor.mjs"
   },
   "type": "module",
   "version": "1.0.0"

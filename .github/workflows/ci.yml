@@ -42,10 +42,14 @@ jobs:
         run: npm run typecheck
 
       - name: Testes
-        run: npm test
+        run: npm run test:coverage
 
       - name: Build
         run: npm run build
+      - name: Performance budget + frescor (onda 12)
+        run: |
+          npm run perf-budget
+          npm run check:frescor
 
       - name: Auditoria de dependências
         run: npm audit --audit-level=high
