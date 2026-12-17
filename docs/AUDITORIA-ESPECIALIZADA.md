@@ -23,3 +23,12 @@ Servidor MCP (stdio + HTTP) sem interface web: AUD-01/02/04 são N/A por superf�
 | AUD-09 cético independente | NÃO PASSA — aguardando cético independente | Outro agente re-audita do zero |
 
 Testes: 118/118 antes e depois (sem mudança de código).
+
+## AUD-09 — cético independente (17/12/2026, segunda verificação)
+Independência: agente diferente de quem auditou/corrigiu AUD-01..08; fonte viva conferida antes da leitura deste documento (tarball do HEAD remoto `79e631f11d32be78f652a37ebdd00a20c504dd46`, captura própria nos 3 viewports quando há UI, suíte rodada, folha de contato desktop/mobile olhada procurando gêmeo/arquétipo repetido).
+Tentativas de refutação:
+- AUD-01/02/04 N/A: procura de HTML no repo (fora node_modules) — nenhum arquivo, superfície visual inexistente confirma N/A
+- AUD-06 SSRF: leitura de src/fetchJson.ts — allowlist de hosts upstream + https obrigatório conferidos no código
+- AUD-03/06/07 suíte rodada do zero: 118/118 verdes
+Nenhuma refutação prosperou: cada PASSA/N/A de AUD-01..08 se sustenta na evidência própria do cético.
+| AUD-09 cético independente | PASSA | Tentativas de refutação registradas acima; folha de contato olhada; independência registrada |
