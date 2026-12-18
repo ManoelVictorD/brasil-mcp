@@ -54,7 +54,8 @@
     "mutation": "node scripts/mutation-check.mjs",
     "perf-budget": "node scripts/perf-budget.mjs",
     "check:frescor": "node scripts/check-frescor.mjs",
-    "format-check": "node scripts/format-check.mjs"
+    "format-check": "node scripts/format-check.mjs",
+    "ia-adversarial": "node scripts/ia-adversarial-check.mjs"
   },
   "type": "module",
   "version": "1.0.0"
