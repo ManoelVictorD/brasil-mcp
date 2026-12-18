@@ -53,7 +53,8 @@
     "test:coverage": "vitest run --coverage",
     "mutation": "node scripts/mutation-check.mjs",
     "perf-budget": "node scripts/perf-budget.mjs",
-    "check:frescor": "node scripts/check-frescor.mjs"
+    "check:frescor": "node scripts/check-frescor.mjs",
+    "format-check": "node scripts/format-check.mjs"
   },
   "type": "module",
   "version": "1.0.0"

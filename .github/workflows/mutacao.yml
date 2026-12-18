@@ -7,6 +7,9 @@ on:
   schedule:
     - cron: "47 5 * * 2"
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -25,6 +28,6 @@ jobs:
         with:
           node-version: 24.24.0
           cache: npm
-      - run: npm ci
+      - run: npm ci --ignore-scripts
       - name: Mutação dirigida (break 100%)
         run: npm run mutation

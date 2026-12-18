@@ -18,6 +18,9 @@ on:
     branches: [main]
   schedule:
     - cron: "0 6 * * 1"
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 # Topo só leitura; o `security-events: write` (envio ao code scanning)
 # vive no nível do job, como manda o princípio do menor privilégio.
