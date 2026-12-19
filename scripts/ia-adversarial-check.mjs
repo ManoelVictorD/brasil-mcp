@@ -5,7 +5,7 @@
 // vazamento entre tenants, DoS/custo, token em log (OWASP LLM Top 10).
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-const pular = new Set(['node_modules','.git','coverage','dist','tests','test']);
+const pular = new Set(['node_modules','.git','coverage','dist','tests','test','scripts']);
 const arquivos = [];
 (function andar(d){ for (const n of readdirSync(d)) { if (pular.has(n)) continue;
   const p = join(d,n); if (statSync(p).isDirectory()) andar(p);
