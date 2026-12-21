@@ -3,7 +3,7 @@
 // teste real executando nesta suite do CI, so com a biblioteca padrao.
 // Camadas cobertas aqui: Carga, Estresse, Soak, Spike, Compatibilidade, Observabilidade, Smoke/sanidade, i18n.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-const itLongo = (nome, fn) => it(nome, fn, 60000);
+const itLongo = (nome: string, fn: () => Promise<void>) => { it(nome, fn, 60000); };
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { createServer } from "node:http";
 import { performance } from "node:perf_hooks";
