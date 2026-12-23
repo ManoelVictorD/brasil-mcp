@@ -75,7 +75,7 @@ const bcbSchema = z.looseObject({
 });
 
 /** Hoje no fuso de Brasília, no formato AAAA-MM-DD. */
-export function todayBrasilia(): string {
+function todayBrasilia(): string {
   return new Date().toLocaleDateString("en-CA", {
     timeZone: "America/Sao_Paulo",
   });

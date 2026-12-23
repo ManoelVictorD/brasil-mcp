@@ -22,10 +22,10 @@ const RETRY_DELAY_MS = 500;
  * e PTAX). A leitura é por streaming: o corpo é descartado assim que
  * passa do teto, sem acumular tudo em memória primeiro.
  */
-export const MAX_RESPONSE_BYTES = 1_000_000;
+const MAX_RESPONSE_BYTES = 1_000_000;
 
 /** Hosts upstream permitidos (SSRF: redirect/API comprometida não leva a destino interno). */
-export const ALLOWED_UPSTREAM_HOSTS = new Set([
+const ALLOWED_UPSTREAM_HOSTS = new Set([
   "viacep.com.br",
   "brasilapi.com.br",
   "olinda.bcb.gov.br",
