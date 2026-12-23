@@ -12,7 +12,7 @@
   "description": "Servidor MCP com dados públicos brasileiros — CEP, CNPJ, feriados e câmbio (BCB). Local, gratuito e aberto.",
   "devDependencies": {
     "@eslint/js": "9.34.0",
-    "@modelcontextprotocol/client": "2.4.0",
+    "@modelcontextprotocol/client": "2.5.0",
     "@types/node": "24.3.0",
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "9.34.0",
