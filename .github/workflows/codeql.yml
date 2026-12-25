@@ -37,6 +37,12 @@ jobs:
       contents: read
       actions: read
       security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - language: javascript-typescript
+          - language: python
     steps:
       - name: Checkout
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
@@ -46,7 +52,8 @@ jobs:
       - name: Inicializar CodeQL (security-extended)
         uses: github/codeql-action/init@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3
         with:
-          languages: javascript-typescript
+          languages: ${{ matrix.language }}
+          build-mode: none
           queries: security-extended
 
       - name: Autobuild
@@ -55,4 +62,4 @@ jobs:
       - name: Analisar
         uses: github/codeql-action/analyze@74c1aea9df7c0f02e9b7bfe4a8935abf2e5e3aa6 # v3
         with:
-          category: "/language:javascript-typescript"
+          category: "/language:${{ matrix.language }}"
