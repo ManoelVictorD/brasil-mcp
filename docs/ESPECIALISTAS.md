@@ -60,3 +60,31 @@ Evidência: CI verde no HEAD final deste fechamento, suíte local executada ante
   carregada fora de import (leitura do arquivo em `node_modules` ou
   `requireTools`), uso real que o knip não enxerga. Nenhum achado foi
   silenciado sem justificativa e o gate não foi enfraquecido.
+
+## ESP-15 a ESP-21 (2026-12-26)
+
+- ESP-15 N/A: o brasil-mcp é servidor MCP sem página web; não há imagem
+  de conteúdo em navegador para oferecer candidatos de largura. A
+  superfície de imagem responsiva simplesmente não existe aqui.
+- ESP-16 N/A: sem página nem vista em navegador, não há título de página
+  para descrever ou atualizar. A identificação do servidor vai no
+  protocolo MCP e no README, fora do alcance da WCAG 2.4.2.
+- ESP-17 PASSA: varredura completa em TypeScript sem nenhum bloco de
+  captura vazio ou só com comentário. Erro de fonte externa, de validação
+  e de limite de chamadas volta como resposta de erro nomeada para o
+  cliente MCP.
+- ESP-18 PASSA, completado nesta passada: o `.env.example` já declarava
+  a ausência de segredo e as variáveis de porta e interface; entraram
+  `ALLOWED_HOSTS` e `BRASIL_MCP_RATE_LIMIT_PER_MINUTE`, lidas pelo
+  transporte HTTP, mais as de ferramenta e teste, todas comentadas e sem
+  valor real.
+- ESP-19 PASSA, conferido: `dependency-review.yml` em pull request,
+  action por SHA completo registrada no `actions.lock` e reprovação em
+  severidade alta de dependência adicionada ou atualizada.
+- ESP-20 N/A: não há alerta nem monitoramento de produto neste repo, sem
+  sonda de uptime, sem webhook e sem canal que chame pessoa. Falha de CI
+  é sinal de desenvolvimento, não alerta operacional; inventar um canal
+  aqui seria criar superfície que o produto não tem.
+- ESP-21 N/A: as consultas a ViaCEP, BrasilAPI e Banco Central são
+  chamadas determinísticas a APIs públicas, sem treino e sem serviço de
+  modelo próprio. Esquema de dado de treino não tem onde se aplicar.
